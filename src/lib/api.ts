@@ -119,6 +119,8 @@ export const api = {
   daysWithWork: (year: number, month: number) => invoke<number[]>('get_days_with_work', { year, month }),
   createWork: (input: WorkInput) => invoke<void>('create_work', { input }),
   updateWork: (id: number, input: WorkInput) => invoke<void>('update_work', { id, input }),
+  /** Only the start of the running work can change; its end follows when switching projects. */
+  updateActiveStart: (startTime: string) => invoke<void>('update_active_start', { startTime }),
   deleteWork: (id: number) => invoke<void>('delete_work', { id }),
 
   settings: () => invoke<Settings>('get_settings'),

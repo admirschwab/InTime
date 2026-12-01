@@ -348,6 +348,41 @@ pub fn update_work(conn: &Connection, id: i64, input: &WorkInput) -> Result<()> 
     Ok(())
 }
 
+/// Moves the start of the running work. Only its start can change while it runs; the end
+/// follows when the project is switched. A finished entry it now overlaps is shortened, like
+/// switching with time transfer; an entry it would swallow completely is an error.
+pub fn update_active_start(conn: &Connection, start_time: &str) -> Result<()> {
+    let now = now();
+    let tx = conn.unchecked_transaction()?;
+    split_at_midnight(&tx, now)?;
+    let work = active_work(&tx)?.ok_or_else(|| Error::msg("Es läuft gerade kein Eintrag."))?;
+    let start = parse(start_time)?;
+    if start.date() != parse(&work.start_time)?.date() {
+        return Err(Error::msg("Der Beginn muss am selben Tag liegen wie der laufende Eintrag."));
+    }
+    if start > now {
+        return Err(Error::msg("Der Beginn darf nicht in der Zukunft liegen."));
+    }
+    let start = fmt(start);
+    let swallowed: i64 = tx.query_row(
+        "SELECT COUNT(*) FROM work WHERE active = 0 AND start_time >= ?1 AND start_time < ?2",
+        params![start, work.start_time],
+        |r| r.get(0),
+    )?;
+    if swallowed > 0 {
+        return Err(Error::msg(
+            "Der neue Beginn würde einen ganzen Eintrag überdecken. Kürze oder lösche diesen zuerst.",
+        ));
+    }
+    tx.execute(
+        "UPDATE work SET end_time = ?1 WHERE active = 0 AND start_time < ?1 AND end_time > ?1",
+        [&start],
+    )?;
+    tx.execute("UPDATE work SET start_time = ?2 WHERE id = ?1", params![work.id, start])?;
+    tx.commit()?;
+    Ok(())
+}
+
 pub fn delete_work(conn: &Connection, id: i64) -> Result<()> {
     ensure_not_active(conn, id)?;
     conn.execute("DELETE FROM work WHERE id = ?1", [id])?;
@@ -508,6 +543,42 @@ mod tests {
             is_default: false,
             heimat_excluded: false,
         }
+    }
+
+    /// Running work started 10 s ago, after a finished entry from 30 s to 10 s ago.
+    fn running_after_finished(conn: &Connection) -> (i64, NaiveDateTime) {
+        let now = now();
+        let p = create_project(conn, &input("A")).unwrap().id;
+        conn.execute(
+            "INSERT INTO work (project_id, start_time, end_time, notes, active) VALUES (?1, ?2, ?3, '', 0)",
+            params![p, fmt(now - Duration::seconds(30)), fmt(now - Duration::seconds(10))],
+        )
+        .unwrap();
+        start_active(conn, p, now - Duration::seconds(10)).unwrap();
+        (p, now)
+    }
+
+    #[test]
+    fn moving_running_start_earlier_shortens_previous_entry() {
+        let conn = open_in_memory();
+        let (_, now) = running_after_finished(&conn);
+        let start = fmt(now - Duration::seconds(20));
+        update_active_start(&conn, &start).unwrap();
+        assert_eq!(active_work(&conn).unwrap().unwrap().start_time, start);
+        let previous: String =
+            conn.query_row("SELECT end_time FROM work WHERE active = 0", [], |r| r.get(0)).unwrap();
+        assert_eq!(previous, start);
+    }
+
+    #[test]
+    fn moving_running_start_rejects_swallowing_and_future() {
+        let conn = open_in_memory();
+        let (_, now) = running_after_finished(&conn);
+        assert!(update_active_start(&conn, &fmt(now - Duration::seconds(40))).is_err());
+        assert!(update_active_start(&conn, &fmt(now + Duration::seconds(60))).is_err());
+        let later = fmt(now - Duration::seconds(5));
+        update_active_start(&conn, &later).unwrap();
+        assert_eq!(active_work(&conn).unwrap().unwrap().start_time, later);
     }
 
     #[test]

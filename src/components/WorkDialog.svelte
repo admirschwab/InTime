@@ -30,6 +30,9 @@
   let end = $state(initial ? initial.endTime.slice(11, 19) : '10:00:00');
   let notes = $state(initial?.notes ?? '');
   let error = $state('');
+  let form: HTMLFormElement | undefined = $state();
+  /** The running entry: only its start can change, the end follows when switching projects. */
+  const running = initial?.active ?? false;
 
   // Disabled projects are only offered if the entry already belongs to one.
   const choices = $derived(projects.filter((p) => p.isEnabled || p.id === initial?.projectId));
@@ -39,6 +42,19 @@
   async function save(e: SubmitEvent) {
     e.preventDefault();
     error = '';
+    if (running) {
+      if (!start) {
+        error = 'Bitte einen Beginn angeben.';
+        return;
+      }
+      try {
+        await api.updateActiveStart(`${day}T${withSeconds(start)}`);
+        onclose();
+      } catch (err) {
+        error = errorText(err);
+      }
+      return;
+    }
     if (!start || !end || !day) {
       error = 'Bitte Datum, Beginn und Ende angeben.';
       return;
@@ -59,32 +75,51 @@
       error = errorText(err);
     }
   }
+
+  function onkeydown(e: KeyboardEvent) {
+    if (e.key === 'Enter' && e.ctrlKey) {
+      e.preventDefault();
+      form?.requestSubmit();
+    }
+  }
 </script>
 
+<svelte:window {onkeydown} />
+
 <Dialog title={initial ? 'Eintrag bearbeiten' : 'Eintrag hinzufügen'} width={420} {onclose}>
-  <form id="work-form" onsubmit={save}>
+  <form id="work-form" bind:this={form} onsubmit={save}>
     <label class="field">
       Projekt
-      <select bind:value={projectId}>
+      <select bind:value={projectId} disabled={running}>
         {#each choices as p (p.id)}
           <option value={p.id}>{p.name}{p.isEnabled ? '' : ' (gelöscht)'}</option>
         {/each}
       </select>
     </label>
     <div class="row">
-      <label class="field">Datum <input type="date" bind:value={day} /></label>
+      <label class="field">Datum <input type="date" bind:value={day} disabled={running} /></label>
       <label class="field">Beginn <input type="time" step="1" bind:value={start} /></label>
-      <label class="field">Ende <input type="time" step="1" bind:value={end} /></label>
+      {#if running}
+        <label class="field">Ende <input type="text" value="läuft" disabled /></label>
+      {:else}
+        <label class="field">Ende <input type="time" step="1" bind:value={end} /></label>
+      {/if}
     </div>
     <label class="field">
       Notizen
-      <textarea rows="4" bind:value={notes}></textarea>
+      <textarea rows="4" bind:value={notes} disabled={running}></textarea>
     </label>
+    {#if running}
+      <p class="muted hint">
+        Der Eintrag läuft noch – du kannst nur den Beginn ändern. Ende und Projekt legst du beim Wechseln fest, die
+        Notizen im Hauptfenster. Überschneidet sich der neue Beginn mit dem vorigen Eintrag, wird dieser gekürzt.
+      </p>
+    {/if}
     {#if error}<p class="error">{error}</p>{/if}
   </form>
   {#snippet actions()}
     <button class="btn" type="button" onclick={onclose}>Abbrechen</button>
-    <button class="btn primary" type="submit" form="work-form">Speichern</button>
+    <button class="btn primary" type="submit" form="work-form" title="Strg+Enter">Speichern</button>
   {/snippet}
 </Dialog>
 
@@ -101,7 +136,12 @@
     gap: 8px;
   }
 
-  .error {
+  .error,
+  .hint {
     margin: 0;
+  }
+
+  .hint {
+    font-size: 12px;
   }
 </style>

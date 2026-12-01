@@ -44,7 +44,7 @@
         <div
           class="segment"
           style:left="{pct(s.start)}%"
-          style:width="max(2px, {pct(s.end) - pct(s.start)}%)"
+          style:width="{pct(s.end) - pct(s.start)}%"
           style:background={s.color}
           title={s.label}
         ></div>
@@ -71,10 +71,18 @@
     overflow: hidden;
   }
 
+  /* Rounded blocks; the transparent side borders leave a small gap between neighbours,
+     so the rounding stays visible where one entry follows another. */
   .segment {
     position: absolute;
-    top: 0;
-    bottom: 0;
+    top: 3px;
+    bottom: 3px;
+    min-width: 4px;
+    box-sizing: border-box;
+    border: 0 solid transparent;
+    border-width: 0 1px;
+    border-radius: 5px;
+    background-clip: padding-box;
   }
 
   .scale {

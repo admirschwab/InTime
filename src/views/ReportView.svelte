@@ -326,12 +326,11 @@
                       <td class="mono dur">{duration(e.seconds)}</td>
                       <td class="enotes">{e.notes}</td>
                       <td class="row-actions">
-                        {#if e.active}
-                          <span class="tag live">läuft</span>
-                        {:else}
-                          <button class="icon-btn" title="Bearbeiten" onclick={() => (editing = { work: e })}>
-                            <Icon name="edit" size={14} />
-                          </button>
+                        {#if e.active}<span class="tag live">läuft</span>{/if}
+                        <button class="icon-btn" title="Bearbeiten" onclick={() => (editing = { work: e })}>
+                          <Icon name="edit" size={14} />
+                        </button>
+                        {#if !e.active}
                           <button class="icon-btn" title="Löschen" onclick={() => (deleting = e)}>
                             <Icon name="trash" size={14} />
                           </button>

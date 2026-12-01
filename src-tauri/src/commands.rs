@@ -100,6 +100,14 @@ pub fn update_work(app: AppHandle, state: State<AppState>, id: i64, input: WorkI
     Ok(())
 }
 
+/// Moves the start of the running work.
+#[tauri::command]
+pub fn update_active_start(app: AppHandle, state: State<AppState>, start_time: String) -> Result<()> {
+    repo::update_active_start(&state.db(), &start_time)?;
+    notify(&app);
+    Ok(())
+}
+
 #[tauri::command]
 pub fn delete_work(app: AppHandle, state: State<AppState>, id: i64) -> Result<()> {
     repo::delete_work(&state.db(), id)?;

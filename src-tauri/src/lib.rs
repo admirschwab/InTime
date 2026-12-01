@@ -153,6 +153,7 @@ pub fn run() {
             commands::get_days_with_work,
             commands::create_work,
             commands::update_work,
+            commands::update_active_start,
             commands::delete_work,
             commands::get_settings,
             commands::save_settings,
