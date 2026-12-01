@@ -10,9 +10,11 @@ export interface Project {
   isDefault: boolean;
   isEnabled: boolean;
   sortIndex: number;
+  /** Counts as work time, but is never booked to Heimat (e.g. booked by HR). */
+  heimatExcluded: boolean;
 }
 
-export type ProjectInput = Pick<Project, 'name' | 'description' | 'color' | 'isWork' | 'isDefault'>;
+export type ProjectInput = Pick<Project, 'name' | 'description' | 'color' | 'isWork' | 'isDefault' | 'heimatExcluded'>;
 
 /** Times are local wall-clock times: `YYYY-MM-DDTHH:MM:SS`. */
 export interface Work {

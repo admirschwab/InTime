@@ -62,6 +62,7 @@
       isDefault: false,
       isEnabled: false,
       sortIndex: 0,
+      heimatExcluded: false,
     };
 
   const entries = $derived<Entry[]>(

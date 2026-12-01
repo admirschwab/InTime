@@ -32,7 +32,8 @@
         api.heimatTasks(),
         api.heimatMappings(),
       ]);
-      projects = projectList;
+      // Excluded projects are never booked to Heimat, so they need no task.
+      projects = projectList.filter((p) => !p.heimatExcluded);
       tasks = taskList;
       stored = mappings;
       selection = Object.fromEntries(
@@ -159,11 +160,14 @@
           {/each}
         </tbody>
       </table>
-      <p class="muted small">Projekte mit „keine Arbeit“ (z. B. Pause) werden nie übertragen.</p>
+      <p class="muted small">
+        Projekte mit „keine Arbeit“ (z. B. Pause) werden nie übertragen. Projekte mit „Aus Heimat-Sync ausgenommen“
+        erscheinen hier nicht.
+      </p>
     </section>
 
-    <section>
-      <h3>Heimat-Aufgaben als neue Projekte anlegen</h3>
+    <details>
+      <summary><h3>Heimat-Aufgaben als neue Projekte anlegen</h3></summary>
       {#if unmappedTasks.length === 0}
         <p class="muted small">Alle Heimat-Aufgaben sind bereits einem Projekt zugeordnet.</p>
       {:else}
@@ -181,7 +185,7 @@
           </button>
         </div>
       {/if}
-    </section>
+    </details>
   {/if}
 
   <footer>
@@ -266,6 +270,35 @@
     background: var(--surface-2);
     color: var(--muted);
     font-size: 11px;
+  }
+
+  summary {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 8px;
+    cursor: pointer;
+    list-style: none;
+    user-select: none;
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  summary::before {
+    content: '▸';
+    color: var(--muted);
+    font-size: 12px;
+    transition: transform 0.15s;
+  }
+
+  details[open] > summary::before {
+    transform: rotate(90deg);
+  }
+
+  summary h3 {
+    margin: 0;
   }
 
   select.warn {

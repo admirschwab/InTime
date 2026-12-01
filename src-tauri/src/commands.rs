@@ -226,6 +226,7 @@ pub fn heimat_import_tasks(app: AppHandle, state: State<AppState>, tasks: Vec<He
                 color: IMPORT_COLORS[i % IMPORT_COLORS.len()].into(),
                 is_work: true,
                 is_default: false,
+                heimat_excluded: false,
             };
             let project = repo::create_project(&tx, &input)?;
             repo::insert_heimat_mappings(

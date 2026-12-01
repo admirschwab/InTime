@@ -181,7 +181,8 @@ InTime kann deine erfasste Arbeitszeit direkt nach [Heimat](https://heimat-softw
 Klicke in den Heimat-Einstellungen auf **Zuordnung öffnen**:
 
 - Wähle für jedes InTime-Projekt die passende **Heimat-Aufgabe**. Mehrere Projekte dürfen dieselbe Aufgabe nutzen – ihre Zeiten werden zusammengezählt.
-- Oder hake unten Heimat-Aufgaben an und klicke auf **… als Projekt anlegen** – InTime erstellt dann passende Projekte, die bereits zugeordnet sind.
+- Oder klappe unten **Heimat-Aufgaben als neue Projekte anlegen** auf, hake Aufgaben an und klicke auf **… als Projekt anlegen** – InTime erstellt dann passende Projekte, die bereits zugeordnet sind.
+- Arbeitszeit, die du nicht selbst buchst (z. B. weil HR sie bucht), markierst du im Projekt mit **Aus Heimat-Sync ausgenommen**. Sie zählt in InTime weiter als Arbeitszeit, taucht aber weder in der Zuordnung noch beim Übertragen auf.
 
 Projekte ohne Zuordnung und Projekte, die nicht als Arbeitszeit zählen (z. B. Pause), werden nie übertragen.
 

@@ -117,7 +117,7 @@ fn join_notes<'a>(notes: impl IntoIterator<Item = &'a str>) -> String {
 }
 
 /// Compares a day's InTime work with the times booked in Heimat, one row per Heimat task.
-/// Only projects counted as work time are considered. The running work counts up to `now`.
+/// Only projects counted as work time and not excluded from Heimat are considered. The running work counts up to `now`.
 pub fn day_overview(
     works: &[Work],
     projects: &[Project],
@@ -131,7 +131,7 @@ pub fn day_overview(
     // Seconds and notes per work project, in project order.
     let mut per_project: BTreeMap<(i64, i64), (i64, Vec<&str>)> = BTreeMap::new();
     for work in works {
-        let Some(project) = project_of(work.project_id).filter(|p| p.is_work) else { continue };
+        let Some(project) = project_of(work.project_id).filter(|p| p.is_work && !p.heimat_excluded) else { continue };
         let start = repo::parse(&work.start_time)?;
         let end = if work.active { now.max(start) } else { repo::parse(&work.end_time)? };
         let entry = per_project.entry((project.sort_index, project.id)).or_default();
@@ -237,6 +237,7 @@ mod tests {
             is_default: false,
             is_enabled: true,
             sort_index: id,
+            heimat_excluded: false,
         }
     }
 
@@ -292,6 +293,18 @@ mod tests {
         assert_eq!(rows[0].intime_notes, "a; b");
         assert_eq!(rows[0].task_name, "Task 10");
         assert!(rows[0].suggest_sync);
+    }
+
+    #[test]
+    fn excluded_projects_are_ignored() {
+        let mut excluded = project(2, true);
+        excluded.heimat_excluded = true;
+        let projects = [project(1, true), excluded];
+        let works = [work(1, "08:00", "09:00", ""), work(2, "09:00", "10:00", "Schulung")];
+        let rows = day_overview(&works, &projects, &[mapping(1, 10)], &[task(10)], &[], now()).unwrap();
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].project_ids, vec![1]);
+        assert_eq!(rows[0].intime_seconds, 3600);
     }
 
     #[test]

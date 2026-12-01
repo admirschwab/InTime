@@ -11,6 +11,10 @@ pub struct Project {
     pub is_default: bool,
     pub is_enabled: bool,
     pub sort_index: i64,
+    /// Counts as work time in InTime, but is never booked to Heimat (e.g. booked by HR).
+    /// Added in v0.2.11; older exports have none.
+    #[serde(default)]
+    pub heimat_excluded: bool,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -21,6 +25,8 @@ pub struct ProjectInput {
     pub color: String,
     pub is_work: bool,
     pub is_default: bool,
+    #[serde(default)]
+    pub heimat_excluded: bool,
 }
 
 /// A tracked time slot. Times are local wall-clock times formatted as `YYYY-MM-DDTHH:MM:SS`.

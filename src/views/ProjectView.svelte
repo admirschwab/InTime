@@ -14,6 +14,7 @@
   let color = $state(PRESETS[Math.floor(Math.random() * PRESETS.length)]);
   let isWork = $state(true);
   let isDefault = $state(false);
+  let heimatExcluded = $state(false);
   let existing = $state<Project | null>(null);
   let error = $state('');
   let nameInput: HTMLInputElement | undefined = $state();
@@ -30,7 +31,7 @@
         return;
       }
       existing = p;
-      ({ name, description, color, isWork, isDefault } = p);
+      ({ name, description, color, isWork, isDefault, heimatExcluded } = p);
       nameInput?.focus();
     });
   });
@@ -38,7 +39,8 @@
   async function submit(e: SubmitEvent) {
     e.preventDefault();
     error = '';
-    const input = { name, description, color, isWork, isDefault };
+    // Only work time can be booked to Heimat, so the flag only matters for work projects.
+    const input = { name, description, color, isWork, isDefault, heimatExcluded: isWork && heimatExcluded };
     try {
       if (id === null) await api.createProject(input);
       else await api.updateProject(id, input);
@@ -88,6 +90,16 @@
   <label class="check">
     <input type="checkbox" bind:checked={isWork} />
     Zählt als Arbeitszeit
+  </label>
+  <label
+    class="check"
+    class:disabled={!isWork}
+    title={isWork
+      ? 'Zählt in InTime als Arbeitszeit, wird aber nie zu Heimat übertragen (z. B. weil HR bucht).'
+      : 'Nur Projekte, die als Arbeitszeit zählen, werden zu Heimat übertragen.'}
+  >
+    <input type="checkbox" bind:checked={heimatExcluded} disabled={!isWork} />
+    Aus Heimat-Sync ausgenommen
   </label>
   <label class="check" title={existing?.isDefault ? 'Markiere ein anderes Projekt als Standard.' : ''}>
     <input type="checkbox" bind:checked={isDefault} disabled={existing?.isDefault} />
@@ -177,6 +189,10 @@
 
   .error {
     margin: 0;
+  }
+
+  .check.disabled {
+    opacity: 0.5;
   }
 
   .actions {

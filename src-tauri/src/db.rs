@@ -38,6 +38,9 @@ const MIGRATIONS: &[&str] = &[r#"
         task_name        TEXT    NOT NULL,
         task_holder_name TEXT    NOT NULL
     );
+"#, r#"
+    -- Work projects that are never booked to Heimat (v0.2.11).
+    ALTER TABLE project ADD COLUMN heimat_excluded INTEGER NOT NULL DEFAULT 0;
 "#];
 
 pub fn open(path: &Path) -> Result<Connection> {

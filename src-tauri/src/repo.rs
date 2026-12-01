@@ -28,7 +28,7 @@ fn day_start(date: NaiveDate) -> String {
 
 // ---------------------------------------------------------------- projects
 
-const PROJECT_COLS: &str = "id, name, description, color, is_work, is_default, is_enabled, sort_index";
+const PROJECT_COLS: &str = "id, name, description, color, is_work, is_default, is_enabled, sort_index, heimat_excluded";
 
 fn project_from_row(r: &Row) -> rusqlite::Result<Project> {
     Ok(Project {
@@ -40,6 +40,7 @@ fn project_from_row(r: &Row) -> rusqlite::Result<Project> {
         is_default: r.get(5)?,
         is_enabled: r.get(6)?,
         sort_index: r.get(7)?,
+        heimat_excluded: r.get(8)?,
     })
 }
 
@@ -74,6 +75,7 @@ pub fn default_project_id(conn: &Connection) -> Result<i64> {
                 color: "#8a8f98".into(),
                 is_work: false,
                 is_default: true,
+                heimat_excluded: false,
             };
             Ok(create_project(conn, &input)?.id)
         }
@@ -94,9 +96,9 @@ pub fn create_project(conn: &Connection, input: &ProjectInput) -> Result<Project
         conn.execute("UPDATE project SET is_default = 0", [])?;
     }
     conn.execute(
-        "INSERT INTO project (name, description, color, is_work, is_default, is_enabled, sort_index)
-         VALUES (?1, ?2, ?3, ?4, ?5, 1, ?6)",
-        params![input.name.trim(), input.description, input.color, input.is_work, input.is_default, next],
+        "INSERT INTO project (name, description, color, is_work, is_default, is_enabled, sort_index, heimat_excluded)
+         VALUES (?1, ?2, ?3, ?4, ?5, 1, ?6, ?7)",
+        params![input.name.trim(), input.description, input.color, input.is_work, input.is_default, next, input.heimat_excluded],
     )?;
     project(conn, conn.last_insert_rowid())
 }
@@ -113,9 +115,14 @@ pub fn update_project(conn: &Connection, id: i64, input: &ProjectInput) -> Resul
         conn.execute("UPDATE project SET is_default = 0 WHERE id != ?1", [id])?;
     }
     conn.execute(
-        "UPDATE project SET name = ?2, description = ?3, color = ?4, is_work = ?5, is_default = ?6 WHERE id = ?1",
-        params![id, input.name.trim(), input.description, input.color, input.is_work, input.is_default],
+        "UPDATE project SET name = ?2, description = ?3, color = ?4, is_work = ?5, is_default = ?6,
+         heimat_excluded = ?7 WHERE id = ?1",
+        params![id, input.name.trim(), input.description, input.color, input.is_work, input.is_default, input.heimat_excluded],
     )?;
+    // An excluded project has no Heimat task.
+    if input.heimat_excluded {
+        conn.execute("DELETE FROM heimat_mapping WHERE project_id = ?1", [id])?;
+    }
     project(conn, id)
 }
 
@@ -416,8 +423,18 @@ pub fn import(conn: &Connection, data: &ExportData) -> Result<()> {
     tx.execute("DELETE FROM project", [])?;
     for p in &data.projects {
         tx.execute(
-            &format!("INSERT INTO project ({PROJECT_COLS}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)"),
-            params![p.id, p.name, p.description, p.color, p.is_work, p.is_default, p.is_enabled, p.sort_index],
+            &format!("INSERT INTO project ({PROJECT_COLS}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)"),
+            params![
+                p.id,
+                p.name,
+                p.description,
+                p.color,
+                p.is_work,
+                p.is_default,
+                p.is_enabled,
+                p.sort_index,
+                p.heimat_excluded
+            ],
         )?;
     }
     for w in &data.works {
@@ -483,7 +500,14 @@ mod tests {
     use crate::db::open_in_memory;
 
     fn input(name: &str) -> ProjectInput {
-        ProjectInput { name: name.into(), description: String::new(), color: "#ff0000".into(), is_work: true, is_default: false }
+        ProjectInput {
+            name: name.into(),
+            description: String::new(),
+            color: "#ff0000".into(),
+            is_work: true,
+            is_default: false,
+            heimat_excluded: false,
+        }
     }
 
     #[test]
