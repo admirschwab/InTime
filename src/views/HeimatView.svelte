@@ -32,8 +32,8 @@
         api.heimatTasks(),
         api.heimatMappings(),
       ]);
-      // Excluded projects are never booked to Heimat, so they need no task.
-      projects = projectList.filter((p) => !p.heimatExcluded);
+      // Only work projects that are not excluded are booked to Heimat, so only they need a task.
+      projects = projectList.filter((p) => p.isWork && !p.heimatExcluded);
       tasks = taskList;
       stored = mappings;
       selection = Object.fromEntries(
@@ -133,7 +133,6 @@
               <td class="project">
                 <span class="dot" style:background={p.color}></span>
                 <span>{p.name}</span>
-                {#if !p.isWork}<span class="tag">keine Arbeit</span>{/if}
               </td>
               <td>
                 <select
@@ -161,8 +160,8 @@
         </tbody>
       </table>
       <p class="muted small">
-        Projekte mit „keine Arbeit“ (z. B. Pause) werden nie übertragen. Projekte mit „Aus Heimat-Sync ausgenommen“
-        erscheinen hier nicht.
+        Projekte, die nicht als Arbeitszeit zählen (z. B. Pause), und Projekte mit „Aus Heimat-Sync ausgenommen“
+        erscheinen hier nicht, da sie nie übertragen werden.
       </p>
     </section>
 
@@ -261,15 +260,6 @@
 
   .project > span:nth-child(2) {
     margin-left: 8px;
-  }
-
-  .tag {
-    margin-left: 6px;
-    padding: 1px 6px;
-    border-radius: 10px;
-    background: var(--surface-2);
-    color: var(--muted);
-    font-size: 11px;
   }
 
   summary {
